@@ -1,0 +1,24 @@
+name: Ошибка
+description: Сообщить о воспроизводимой ошибке MacPulse
+title: "[Баг] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Версия MacPulse и macOS
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      description: Укажите режим, экран и последовательность действий.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Фактический и ожидаемый результат
+      description: Удалите токены и персональные метрики из вложений.
+    validations:
+      required: true

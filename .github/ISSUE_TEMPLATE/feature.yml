@@ -1,0 +1,18 @@
+name: Предложение
+description: Предложить улучшение рабочего сценария
+title: "[Предложение] "
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Задача пользователя
+      description: Опишите исходную ситуацию и цель.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Ожидаемый результат
+      description: Как можно проверить, что улучшение помогло?
+    validations:
+      required: true
