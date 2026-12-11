@@ -1,0 +1,20 @@
+services:
+  demo:
+    build: .
+    image: macpulse-demo:1.0.0
+    ports:
+      - "127.0.0.1:8765:8765"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - demo-data:/data
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 80
+    restart: "no"
+
+volumes:
+  demo-data:

@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -23,6 +23,7 @@ from .profiles import Profile, ProfileActions, ProfileApply
 from .rules import Rule, RuleEngine
 from .security import LocalOnly
 from .storage import Scans
+from .telemetry import RequestStats, ServiceStats
 
 log = logging.getLogger(__name__)
 
@@ -96,6 +97,12 @@ def create_app(config: Config | None = None, provider: Provider | None = None) -
 
     app = FastAPI(title="MacPulse", version="1.0.0", lifespan=lifespan)
     app.add_middleware(LocalOnly, config=config, token=token)
+    stats = ServiceStats()
+    app.add_middleware(RequestStats, stats=stats)
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    def service_metrics():
+        return stats.render()
 
     @app.get("/health")
     def health():
