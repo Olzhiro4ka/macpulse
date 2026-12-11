@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Snapshot } from './api';
 
+export type LivePoint = { captured_at: number; cpu: number | null };
+
 export function useLive() {
-  const [points, setPoints] = useState<Snapshot[]>([]);
+  const [live, setLive] = useState<{ snapshot?: Snapshot; points: LivePoint[] }>({ points: [] });
   const [connected, setConnected] = useState(false);
   const [now, setNow] = useState(Date.now() / 1000);
 
@@ -15,11 +17,14 @@ export function useLive() {
 
     function receive(next: Snapshot) {
       if (!open) return;
-      setPoints(current => {
-        const previous = current.at(-1);
+      setLive(current => {
+        const previous = current.snapshot;
         if (previous?.captured_at === next.captured_at) return current;
         if (previous && previous.captured_at > next.captured_at) return current;
-        return [...current.slice(-29), next];
+        return {
+          snapshot: next,
+          points: [...current.points.slice(-29), { captured_at: next.captured_at, cpu: next.system.cpu }],
+        };
       });
     }
 
@@ -71,7 +76,7 @@ export function useLive() {
     };
   }, []);
 
-  const snapshot = points.at(-1);
+  const { snapshot, points } = live;
   const stale = snapshot != null && now - snapshot.captured_at > 6;
   return { snapshot, points, connected, stale };
 }

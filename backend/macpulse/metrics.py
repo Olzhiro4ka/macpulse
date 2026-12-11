@@ -5,6 +5,7 @@ import platform
 import plistlib
 import pwd
 import re
+import stat
 import subprocess
 import threading
 import time
@@ -49,7 +50,9 @@ def protected_pids() -> set[int]:
 
 
 def is_system_executable(path: str) -> bool:
-    return path.startswith(("/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/"))
+    return path.startswith(
+        ("/System/", "/bin/", "/usr/bin/", "/usr/libexec/", "/usr/sbin/", "/sbin/")
+    )
 
 
 def display_text(text: str) -> str:
@@ -63,8 +66,19 @@ def app_identity(executable: str) -> tuple[str | None, str | None]:
     if not bundle:
         return None, None
     try:
-        with (bundle / "Contents" / "Info.plist").open("rb") as file:
-            info = plistlib.load(file)
+        path = bundle / "Contents" / "Info.plist"
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as file:
+            maximum = 1_048_576
+            metadata = os.fstat(file.fileno())
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > maximum:
+                return bundle.stem, None
+            encoded = file.read(maximum + 1)
+            if len(encoded) > maximum:
+                return bundle.stem, None
+        info = plistlib.loads(encoded)
+        if not isinstance(info, dict):
+            return bundle.stem, None
         return str(info.get("CFBundleName") or bundle.stem), info.get("CFBundleIdentifier")
     except (OSError, ValueError, plistlib.InvalidFileException, TypeError):
         return bundle.stem, None

@@ -33,6 +33,9 @@ test('история, смена диапазона и выбранный сни
   await page.goto('/#history');
   await expect(page.getByRole('heading', { name: 'Top-20 процессов' })).toBeVisible();
   await expect(page.locator('tbody tr').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Сутки' }).click();
+  await expect(page.getByRole('button', { name: 'Сутки' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Снимок')).toBeVisible();
   await page.getByRole('button', { name: 'Неделя' }).click();
   await expect(page.getByRole('button', { name: 'Неделя' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByLabel('Метрика').selectOption('ram');

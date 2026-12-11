@@ -50,7 +50,7 @@ MACPULSE_DATA_DIR="$recovery_dir" ./scripts/launch.sh --port 9876
 Запустите нативный MacPulse. В другом терминале создайте отдельный рабочий процесс с ограниченным временем выполнения и посмотрите его PID.
 
 ```sh
-python3.12 -c 'import time; end = time.monotonic() + 120; print("Контрольная нагрузка", flush=True); exec("while time.monotonic() < end:\n for _ in range(400000): pass\n time.sleep(0.01)")' &
+python3.12 scripts/demo-workload.py &
 printf 'PID %s\n' "$!"
 ```
 

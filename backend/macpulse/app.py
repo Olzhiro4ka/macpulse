@@ -151,7 +151,7 @@ def create_app(config: Config | None = None, provider: Provider | None = None) -
         return app.state.database.history(range)
 
     @app.get("/api/history/{sample_id}/processes")
-    def history_processes(sample_id: Annotated[int, Path(ge=1)]):
+    def history_processes(sample_id: Annotated[int, Path(ge=1, le=2**63 - 1)]):
         rows = app.state.database.history_processes(sample_id)
         if rows is None:
             raise HTTPException(404, "Снимок не найден")

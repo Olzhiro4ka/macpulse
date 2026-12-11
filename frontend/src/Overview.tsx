@@ -2,12 +2,13 @@ import { ArrowDownLeft, ArrowUpRight, BatteryCharging, Cpu, Database, MemoryStic
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { bytes, percent, rate, time, unavailable } from './api';
 import type { Snapshot } from './api';
+import type { LivePoint } from './live';
 import { Empty, Meter } from './shared';
 
-export function Overview({ snapshot, points }: { snapshot?: Snapshot; points: Snapshot[] }) {
+export function Overview({ snapshot, points }: { snapshot?: Snapshot; points: LivePoint[] }) {
   if (!snapshot) return <Empty>Ожидание первого снимка системы.</Empty>;
   const system = snapshot.system;
-  const data = points.map(point => ({ at: time(point.captured_at), cpu: point.system.cpu }));
+  const data = points.map(point => ({ at: time(point.captured_at), cpu: point.cpu }));
   const ram = 100 * system.ram_used / system.ram_total;
   const disk = 100 * system.disk_used / system.disk_total;
 
