@@ -1,0 +1,62 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv sync --locked --python 3.12
+      - run: uv run --locked ruff check && uv run --locked ruff format --check
+      - run: mkdir -p artifacts && uv run --locked pytest --junitxml=artifacts/pytest.xml
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run lint && npm --prefix frontend run typecheck
+      - run: npm --prefix frontend test && npm --prefix frontend run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm --prefix frontend run e2e
+      - name: Save QA reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-reports
+          path: |
+            artifacts/pytest.xml
+            frontend/playwright-report/
+            frontend/test-results/
+      - name: Save built UI
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: frontend/dist/
+
+  native-smoke:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --python 3.12
+      - run: uv run --locked pytest --junitxml=native-pytest.xml
+      - run: uv run --locked python scripts/native-smoke.py
+      - name: Save native report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke
+          path: native-pytest.xml
