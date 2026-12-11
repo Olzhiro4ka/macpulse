@@ -1,7 +1,9 @@
+import json
 import logging
 import os
 import platform
 import plistlib
+import pwd
 import re
 import subprocess
 import threading
@@ -55,7 +57,7 @@ def display_text(text: str) -> str:
     return re.sub(r"[\ud800-\udfff]", "\ufffd", text)
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=4096)
 def app_identity(executable: str) -> tuple[str | None, str | None]:
     bundle = next((p for p in Path(executable).parents if p.suffix.lower() == ".app"), None)
     if not bundle:
@@ -66,6 +68,14 @@ def app_identity(executable: str) -> tuple[str | None, str | None]:
         return str(info.get("CFBundleName") or bundle.stem), info.get("CFBundleIdentifier")
     except (OSError, ValueError, plistlib.InvalidFileException, TypeError):
         return bundle.stem, None
+
+
+@lru_cache(maxsize=128)
+def username(uid: int) -> str:
+    try:
+        return display_text(pwd.getpwuid(uid).pw_name)
+    except KeyError:
+        return str(uid)
 
 
 def group_processes(rows: list[ProcessRow]) -> None:
@@ -176,7 +186,6 @@ class NativeProvider:
             "pid",
             "ppid",
             "name",
-            "username",
             "uids",
             "cpu_times",
             "memory_info",
@@ -203,7 +212,7 @@ class NativeProvider:
                     name=display_text(data["name"] or f"PID {pid}"),
                     cpu=cpu,
                     rss=data["memory_info"].rss if data["memory_info"] else None,
-                    user=display_text(data["username"]) if data["username"] else None,
+                    user=username(owner.real) if owner is not None else None,
                     create_time=created,
                     app=display_text(app or ""),
                     bundle_id=display_text(bundle_id) if isinstance(bundle_id, str) else None,
@@ -279,8 +288,12 @@ class DemoProvider:
 class LiveCache:
     def __init__(self, mode: str) -> None:
         self.mode = mode
-        self.snapshot: dict | None = None
+        self.payload: tuple[dict, str] | None = None
         self._stop = threading.Event()
+
+    @property
+    def snapshot(self) -> dict | None:
+        return self.payload[0] if self.payload is not None else None
 
     def publish(self, system: dict, processes: list[ProcessRow]) -> dict:
         snapshot = {
@@ -289,7 +302,7 @@ class LiveCache:
             "system": system,
             "processes": processes,
         }
-        self.snapshot = snapshot
+        self.payload = snapshot, json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
         return snapshot
 
     def stop(self) -> None:

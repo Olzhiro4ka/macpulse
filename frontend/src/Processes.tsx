@@ -84,10 +84,10 @@ export function Processes({ snapshot, stale }: { snapshot?: Snapshot; stale: boo
     <div className="panel table-panel">
       <div className="toolbar">
         <label className="search"><Search size={17} /><input type="search" aria-label="Найти процесс" placeholder="Имя, приложение или PID" value={query} onChange={event => { setQuery(event.target.value); setLimit(60); }} /></label>
-        <label>Владелец <select value={owner} onChange={event => { setOwner(event.target.value); setLimit(60); }}>
+        <label htmlFor="process-owner">Владелец <select id="process-owner" value={owner} onChange={event => { setOwner(event.target.value); setLimit(60); }}>
           <option value="">Все</option>{owners.map(value => <option key={value}>{value}</option>)}
         </select></label>
-        <label>Представление <select value={view} onChange={event => setView(event.target.value)}>
+        <label htmlFor="process-view">Представление <select id="process-view" value={view} onChange={event => setView(event.target.value)}>
           <option value="list">Список</option><option value="tree">Дерево</option><option value="apps">Приложения</option>
         </select></label>
       </div>

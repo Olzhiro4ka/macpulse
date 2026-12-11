@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Path, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -113,10 +113,10 @@ def create_app(config: Config | None = None, provider: Provider | None = None) -
 
     @app.get("/api/live")
     def live():
-        snapshot = app.state.cache.snapshot
-        if snapshot is None:
+        payload = app.state.cache.payload
+        if payload is None:
             raise HTTPException(503, "Первый снимок ещё собирается")
-        return snapshot
+        return Response(payload[1], media_type="application/json")
 
     @app.websocket("/ws")
     async def stream(socket: WebSocket):
@@ -124,10 +124,10 @@ def create_app(config: Config | None = None, provider: Provider | None = None) -
         last = None
         try:
             while True:
-                snapshot = app.state.cache.snapshot
-                if snapshot is not None and snapshot is not last:
-                    await socket.send_json(snapshot)
-                    last = snapshot
+                payload = app.state.cache.payload
+                if payload is not None and payload is not last:
+                    await socket.send_text(payload[1])
+                    last = payload
                 try:
                     message = await asyncio.wait_for(socket.receive(), timeout=0.5)
                 except TimeoutError:
