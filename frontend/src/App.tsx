@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Activity, BatteryCharging, Bell, HardDrive, History as HistoryIcon, ListTree, Settings as SettingsIcon } from 'lucide-react';
-import { time } from './api';
+import { api, message, mutate, time } from './api';
 import type { Theme } from './api';
 import { Battery } from './Battery';
 import { History } from './History';
 import { useLive } from './live';
 import { Overview } from './Overview';
 import { Processes } from './Processes';
-import { Empty } from './shared';
+import { useResource } from './resources';
+import { describeEvent, Rules } from './Rules';
+import type { RuleEvent } from './Rules';
+import { Settings } from './Settings';
+import { Problem } from './shared';
+import { Storage } from './Storage';
 
 const pages = [
   { key: 'overview', label: 'Обзор', title: 'Обзор системы', icon: Activity },
@@ -28,6 +33,32 @@ export default function App() {
     return stored === 'dark' || stored === 'light' ? stored : 'system';
   });
   const { snapshot, points, connected, stale } = useLive();
+  const { data: events } = useResource<RuleEvent[]>('/api/events', 2000);
+  const recent = events?.[0];
+  const [dismissed, setDismissed] = useState<number>();
+  const [settingsError, setSettingsError] = useState('');
+  const themeRequest = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<{ theme: Theme }>('/api/settings', { signal: controller.signal })
+      .then(settings => { if (!controller.signal.aborted) setTheme(settings.theme); })
+      .catch(reason => { if (!controller.signal.aborted) setSettingsError(message(reason)); });
+    return () => controller.abort();
+  }, []);
+
+  function changeTheme(value: Theme) {
+    setTheme(value);
+    setSettingsError('');
+    themeRequest.current = themeRequest.current.then(async () => {
+      try {
+        await mutate('/api/settings', 'PUT', { theme: value });
+        setSettingsError('');
+      } catch (reason) {
+        setSettingsError(message(reason));
+      }
+    });
+  }
 
   useEffect(() => {
     function navigate() { setPage(currentPage()); }
@@ -43,7 +74,10 @@ export default function App() {
   const status = stale ? 'Данные устарели' : !snapshot ? 'Ожидание данных' : connected ? 'В потоке' : 'Резервный опрос';
 
   return <div className="shell">
-    <a className="skip" href="#main-content">К содержимому</a>
+    <a className="skip" href="#main-content" onClick={event => {
+      event.preventDefault();
+      document.getElementById('main-content')?.focus();
+    }}>К содержимому</a>
     <aside className="sidebar">
       <a className="brand" href="#overview"><span className="brand-icon"><Activity size={25} strokeWidth={2.2} /></span><span>MacPulse</span></a>
       <nav aria-label="Разделы MacPulse">
@@ -69,13 +103,16 @@ export default function App() {
       {page.key === 'processes' && <Processes snapshot={snapshot} stale={stale} />}
       {page.key === 'history' && <History />}
       {page.key === 'battery' && <Battery snapshot={snapshot} />}
-      {page.key === 'storage' && <Empty>Анализ папок появится после подключения сервиса сканирования.</Empty>}
-      {page.key === 'rules' && <Empty>Журнал правил появится после подключения сервиса уведомлений.</Empty>}
-      {page.key === 'settings' && <section className="panel padded">
-        <h2>Оформление</h2><label>Тема <select value={theme} onChange={event => setTheme(event.target.value as Theme)}>
-          <option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option>
-        </select></label>
-      </section>}
+      {recent && recent.id !== dismissed && Date.now() / 1000 - recent.captured_at < 45 && <div className="notice" role="status">
+        <Bell size={17} /><span>Сработало правило. {describeEvent(recent)}</span>
+        <a href="#rules">Журнал</a><button onClick={() => setDismissed(recent.id)}>Скрыть</button>
+      </div>}
+      {page.key === 'storage' && <Storage demo={snapshot?.mode === 'demo'} />}
+      {page.key === 'rules' && <Rules events={events} />}
+      {page.key === 'settings' && <>
+        {settingsError && <Problem>{settingsError}</Problem>}
+        <Settings theme={theme} setTheme={changeTheme} />
+      </>}
     </main>
   </div>;
 }

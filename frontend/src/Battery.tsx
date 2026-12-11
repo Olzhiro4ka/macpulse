@@ -1,9 +1,25 @@
+import { useState } from 'react';
 import { BatteryCharging } from 'lucide-react';
-import { percent, unavailable } from './api';
+import { api, message, percent, unavailable } from './api';
 import type { Snapshot } from './api';
-import { Empty, Meter } from './shared';
+import { Empty, Meter, Problem } from './shared';
 
 export function Battery({ snapshot }: { snapshot?: Snapshot }) {
+  const [assertions, setAssertions] = useState<{ available: boolean; text: string }>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function checkSleep() {
+    setBusy(true);
+    setError('');
+    try {
+      setAssertions(await api('/api/battery/assertions'));
+    } catch (reason) {
+      setError(message(reason));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const battery = snapshot?.system.battery;
   const remaining = battery?.seconds_left == null ? unavailable :
     `${Math.floor(battery.seconds_left / 3600)} ч ${Math.floor(battery.seconds_left % 3600 / 60)} мин`;
@@ -22,6 +38,12 @@ export function Battery({ snapshot }: { snapshot?: Snapshot }) {
           <div><dt>Ёмкость от проектной</dt><dd>{percent(battery.capacity_percent)}</dd></div>
         </dl>
       </>}
+    </section>
+    <section className="panel padded">
+      <h2>Причины бодрствования</h2>
+      <button onClick={() => void checkSleep()} disabled={busy}>{busy ? 'Проверяем…' : 'Проверить сон'}</button>
+      {error && <Problem>{error}</Problem>}
+      {assertions ? <pre>{assertions.text}</pre> : <Empty>Запустите проверку, чтобы увидеть активные ограничения сна.</Empty>}
     </section>
     <section className="panel padded"><h2>Датчики</h2>
       <dl className="readings">
