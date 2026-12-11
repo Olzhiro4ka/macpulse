@@ -35,11 +35,19 @@ def main():
                         if time.monotonic() >= deadline or server.poll() is not None:
                             raise
                         time.sleep(0.25)
-                for path in ("/api/live", "/api/history?range=1h"):
-                    with urlopen(base + path, timeout=3) as response:
-                        data = json.load(response)
-                    assert data
-                    system = (data[-1] if isinstance(data, list) else data)["system"]
+                with urlopen(f"{base}/api/live", timeout=3) as response:
+                    live = json.load(response)
+                # Readiness is about the in-memory sample, published before the SQLite write.
+                deadline = time.monotonic() + 10
+                while True:
+                    with urlopen(f"{base}/api/history?range=1h", timeout=3) as response:
+                        history = json.load(response)
+                    if history:
+                        break
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("SQLite history did not receive its first sample")
+                    time.sleep(0.25)
+                for system in (live["system"], history[-1]["system"]):
                     assert 0 <= system["cpu"] <= 100
                     assert system["cores"] and system["ram_total"] > 0
                     assert system["disk_total"] > 0
