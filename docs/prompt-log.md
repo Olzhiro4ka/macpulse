@@ -17,7 +17,7 @@
 | 2026-12-11 | P09, строка 56 | Контейнер demo, Compose, Kubernetes, /metrics и ротация журналов | 18 pytest, shellcheck, Compose build/up healthy/UID 10001, Kubernetes server dry-run v1.35.0+k3s1 | Docker Desktop не поднял сокет, проверка выполнена через Colima | 2 попытки среды, 1 успешная сборка и 1 dry-run | `94fa1f1d08f22fedd1d0f8895d3183dd071a8182` |
 | 2026-12-11 | P10, строка 61 | Поддержка, резервное копирование, issue forms, security и матрица | Ruff, живой online SQLite backup/restore, YAML обеих форм | Восстановление проверено в отдельной БД | 1 реальный прогон backup и восстановления | `7f2ab4141fe18af9d4ee06e129e826b6869293f9` |
 | 2026-12-11 | P11, строка 66 | Разбор реального PR CI, минимальный diff smoke и регрессия | До фикса AssertionError, после целевой тест, полный pytest и нативный smoke прошли | Ready перед SQLite; ограниченное ожидание первого снимка | 1 воспроизведение и 2 повтора | `f84596df34039ef9bf2fc7cc130330a78efa57bf` |
-| 2026-12-11 | P12, строка 68 | Аудит, исправления, приёмка F01–F08, docs/12-audit.md и traceability | 22 pytest, 3 Vitest, 8 Playwright, нативный Chromium, Gitleaks и аудиты зависимостей | Граница SQLite ID, чтение plist, защита системных bin и память обзора | 1 красный прогон регрессий, 2 зелёных прогона и нативная проверка | P12_SHA |
+| 2026-12-11 | P12, строка 68 | Аудит, исправления, приёмка F01–F08, docs/12-audit.md и traceability | 22 pytest, 3 Vitest, 8 Playwright, нативный Chromium, Gitleaks и аудиты зависимостей | Граница SQLite ID, чтение plist, защита системных bin и память обзора | 1 красный прогон регрессий, 2 зелёных прогона и нативная проверка | `8d75083287873261e0c85f6cfab17a74922720c8` |
 
 ## Точные промпты
 
